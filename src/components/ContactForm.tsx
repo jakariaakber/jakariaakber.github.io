@@ -19,34 +19,49 @@ export default function ContactForm() {
     e.preventDefault();
     setStatus({ kind: "sending" });
     const form = new FormData(e.currentTarget);
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.get("name"),
-          email: form.get("email"),
-          subject: form.get("subject"),
-          message: form.get("message"),
-          website: form.get("website"), // honeypot — leave empty
-        }),
-      });
-      const data = (await res.json()) as { message?: string; mailto?: string };
-      if (res.ok) {
-        setStatus({ kind: "success", message: data.message ?? "Thank you — your message was sent." });
-        e.currentTarget.reset();
-      } else {
+    // One key per submit: if the first attempt actually sent the mail but
+    // its success reply was lost, the retry reuses this key and the server
+    // answers from its cache instead of sending a second mail.
+    const idempotencyKey = crypto.randomUUID();
+    const payload = JSON.stringify({
+      name: form.get("name"),
+      email: form.get("email"),
+      subject: form.get("subject"),
+      message: form.get("message"),
+      website: form.get("website"), // honeypot — leave empty
+      idempotencyKey,
+    });
+    // The success reply sometimes gets lost on the way back to the browser
+    // even though the mail was sent — retry twice before showing an error.
+    let lastError = "";
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+        });
+        const data = (await res.json()) as { message?: string; mailto?: string };
+        if (res.ok) {
+          setStatus({ kind: "success", message: data.message ?? "Thank you — your message was sent." });
+          e.currentTarget.reset();
+          return;
+        }
+        // A real server error (validation, rate limit, delivery failure):
+        // show it right away instead of retrying.
         setStatus({
           kind: "error",
           message: data.message ?? "Something went wrong. Please try again or email directly.",
         });
+        return;
+      } catch {
+        lastError = `Could not reach the server. Please email ${site.email} directly.`;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
       }
-    } catch {
-      setStatus({
-        kind: "error",
-        message: `Could not reach the server. Please email ${site.email} directly.`,
-      });
     }
+    setStatus({ kind: "error", message: lastError });
   }
 
   const inputClass =

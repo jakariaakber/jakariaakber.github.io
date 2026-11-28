@@ -17,6 +17,22 @@ function isRateLimited(ip: string): boolean {
   return recent.length > RATE_LIMIT_MAX;
 }
 
+// Idempotency: if a visitor's first submit actually sent the mail but the
+// success reply was lost on the way back to the browser, the form retries
+// with the same key — and this returns the stored success WITHOUT sending
+// a second mail. Only successful (200) results are cached, for 10 minutes.
+const sentKeys = new Map<string, { at: number; body: unknown }>();
+
+function getCachedSuccess(key: string): unknown | null {
+  const entry = sentKeys.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at > RATE_LIMIT_WINDOW_MS) {
+    sentKeys.delete(key);
+    return null;
+  }
+  return entry.body;
+}
+
 function sanitize(value: string): string {
   return value
     .replace(/[<>]/g, "") // strip angle brackets (basic XSS defence for any echoed text)
@@ -32,13 +48,6 @@ export async function POST(req: NextRequest) {
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 
-  if (isRateLimited(ip)) {
-    return NextResponse.json(
-      { message: "Too many messages sent. Please wait 10 minutes and try again." },
-      { status: 429 },
-    );
-  }
-
   let body: unknown;
   try {
     const text = await req.text();
@@ -53,7 +62,24 @@ export async function POST(req: NextRequest) {
   if (typeof body !== "object" || body === null) {
     return NextResponse.json({ message: "Invalid request." }, { status: 400 });
   }
-  const { name, email, subject, message, website } = body as Record<string, unknown>;
+  const { name, email, subject, message, website, idempotencyKey } = body as Record<string, unknown>;
+
+  // A retry of an already-delivered message: answer from the cache without
+  // re-sending and without counting toward the rate limit.
+  const key = typeof idempotencyKey === "string" ? idempotencyKey.slice(0, 64) : "";
+  if (key) {
+    const cached = getCachedSuccess(key);
+    if (cached !== null) {
+      return NextResponse.json(cached as Record<string, unknown>, { status: 200 });
+    }
+  }
+
+  if (isRateLimited(ip)) {
+    return NextResponse.json(
+      { message: "Too many messages sent. Please wait 10 minutes and try again." },
+      { status: 429 },
+    );
+  }
 
   // Honeypot: bots fill this hidden field; real users leave it empty.
   if (typeof website === "string" && website.trim() !== "") {
@@ -137,8 +163,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json(
-    { message: "Thank you — your message was sent. I'll get back to you soon." },
-    { status: 200 },
-  );
+  const successBody = {
+    message: "Thank you — your message was sent. I'll get back to you soon.",
+  };
+  if (key) {
+    sentKeys.set(key, { at: Date.now(), body: successBody });
+  }
+  return NextResponse.json(successBody, { status: 200 });
 }
