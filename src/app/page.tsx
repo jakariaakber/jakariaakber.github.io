@@ -2,12 +2,8 @@ import Link from "next/link";
 import { site, services, skillGroups, whyWorkWithMe, processSteps } from "@/data/site";
 import { projects, featuredProjects } from "@/data/projects";
 import ProfilePhoto from "@/components/ProfilePhoto";
+import ContactForm from "@/components/ContactForm";
 import { SectionHeading, StatusBadge, TechTags } from "@/components/ui";
-
-// Contact form lives with Muse: visitors message through the Muse-hosted
-// contact page, which opens their email app addressed to Jakaria.
-const MUSE_CONTACT_URL =
-  "https://muse.ai/s/contact-jakaria-akber-xcp6xhzqxuxum72/-70SRioWqOF9VpnyZ3qdYahcYtWB1zekz1pfmhg00e0";
 
 export default function Home() {
   return (
@@ -253,26 +249,7 @@ export default function Home() {
               </ul>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/60 sm:p-8">
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Send me a message</h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-400">
-                My contact form lives with my assistant, Muse. Click below to open it, fill in your message,
-                and it will reach me by email.
-              </p>
-              <a
-                href={MUSE_CONTACT_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 inline-block rounded-full bg-teal-600 px-6 py-3 font-semibold text-white transition hover:bg-teal-700"
-              >
-                Message me via Muse →
-              </a>
-              <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-                Prefer email directly? Write to{" "}
-                <a href={`mailto:${site.email}`} className="font-semibold text-teal-600 hover:underline dark:text-teal-400">
-                  {site.email}
-                </a>
-                .
-              </p>
+              <ContactForm />
             </div>
           </div>
         </div>
