@@ -57,9 +57,9 @@ export default function Header() {
           </a>
         </div>
       </nav>
-      {/* Mobile nav: simple anchor row, always visible on small screens */}
-      <nav aria-label="Mobile navigation" className="overflow-x-auto border-t border-slate-100 px-4 py-2 dark:border-slate-800 lg:hidden">
-        <ul className="flex gap-5 whitespace-nowrap text-sm font-medium">
+      {/* Mobile nav: all links visible, wraps to two lines — nothing cut off */}
+      <nav aria-label="Mobile navigation" className="border-t border-slate-100 px-4 py-2 dark:border-slate-800 lg:hidden">
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
           {site.nav.map((item) => (
             <li key={item.href}>
               <a href={item.href} className="text-slate-600 dark:text-slate-300">
