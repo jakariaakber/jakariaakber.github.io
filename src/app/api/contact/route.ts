@@ -104,28 +104,33 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        reply_to: clean.email,
-        subject: `[Portfolio] ${clean.subject}`,
-        text: `Name: ${clean.name}\nEmail: ${clean.email}\n\n${clean.message}`,
-      }),
-    });
-    if (!res.ok) {
-      return NextResponse.json(
-        { message: "The message could not be delivered right now. Please email me directly." },
-        { status: 502 },
-      );
+  // Resend can be slow to answer; without a timeout the request hangs until
+  // Vercel kills the function, and the browser only sees "could not reach
+  // the server". Fail fast (8s) and retry once on a transient failure.
+  let delivered = false;
+  for (let attempt = 0; attempt < 2 && !delivered; attempt++) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [to],
+          reply_to: clean.email,
+          subject: `[Portfolio] ${clean.subject}`,
+          text: `Name: ${clean.name}\nEmail: ${clean.email}\n\n${clean.message}`,
+        }),
+        signal: AbortSignal.timeout(8000),
+      });
+      delivered = res.ok;
+    } catch {
+      delivered = false;
     }
-  } catch {
+  }
+  if (!delivered) {
     return NextResponse.json(
       { message: "The message could not be delivered right now. Please email me directly." },
       { status: 502 },
