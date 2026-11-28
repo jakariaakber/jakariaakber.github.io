@@ -20,7 +20,7 @@ export const site = {
   linkedin: "https://www.linkedin.com/in/your-profile",
   profilePhoto: "/images/jakaria-akber-profile.jpg",
   siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://jakaria-akber.vercel.app",
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://jakariaakber.vercel.app",
 
   hero: {
     headline: "I Build Intelligent Automations That Save Time and Scale Businesses.",
