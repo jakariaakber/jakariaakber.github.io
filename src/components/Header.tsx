@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/data/site";
 import ThemeToggle from "./ThemeToggle";
@@ -16,12 +17,13 @@ export default function Header() {
         className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >
         <Link href="/" className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white"
-          >
-            {site.initials}
-          </span>
+          <Image
+            src={site.profilePhoto}
+            alt={`Portrait of ${site.name}`}
+            width={72}
+            height={72}
+            className="h-9 w-9 rounded-full object-cover ring-2 ring-teal-600/40"
+          />
           <span className="leading-tight">
             <span className="block font-bold text-slate-900 dark:text-white">
               {site.name}

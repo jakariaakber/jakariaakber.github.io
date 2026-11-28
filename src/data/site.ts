@@ -12,7 +12,7 @@ export const site = {
     "AI Automation Developer | Python Developer | Workflow Automation Specialist",
   shortTitle: "AI Automation Developer",
   // Known email. Change it here if you prefer a different professional email.
-  email: "jakaria281819@gmail.com",
+  email: "mdjakariaakber@gmail.com",
   // TODO — replace with your real location, e.g. "Dhaka, Bangladesh".
   location: "Your Location",
   // TODO — replace with your real profile URLs, e.g. "https://github.com/your-username".

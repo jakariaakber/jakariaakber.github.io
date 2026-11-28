@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       {
         message:
           "The contact form is not connected to an email provider yet, so your message was not sent. Please email me directly instead.",
-        mailto: `mailto:${process.env.CONTACT_TO_EMAIL ?? "jakaria281819@gmail.com"}?subject=${encodeURIComponent(clean.subject)}`,
+        mailto: `mailto:${process.env.CONTACT_TO_EMAIL ?? "mdjakariaakber@gmail.com"}?subject=${encodeURIComponent(clean.subject)}`,
       },
       { status: 503 },
     );
