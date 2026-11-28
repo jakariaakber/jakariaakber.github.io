@@ -17,8 +17,12 @@ export default function ContactForm() {
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Capture the form element NOW: after any await, React sets
+    // e.currentTarget to null, so e.currentTarget.reset() later would
+    // throw and turn a successful send into an error message.
+    const formEl = e.currentTarget;
     setStatus({ kind: "sending" });
-    const form = new FormData(e.currentTarget);
+    const form = new FormData(formEl);
     // One key per submit: if the first attempt actually sent the mail but
     // its success reply was lost, the retry reuses this key and the server
     // answers from its cache instead of sending a second mail.
@@ -44,7 +48,7 @@ export default function ContactForm() {
         const data = (await res.json()) as { message?: string; mailto?: string };
         if (res.ok) {
           setStatus({ kind: "success", message: data.message ?? "Thank you — your message was sent." });
-          e.currentTarget.reset();
+          formEl.reset();
           return;
         }
         // A real server error (validation, rate limit, delivery failure):
